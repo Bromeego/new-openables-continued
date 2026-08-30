@@ -25,8 +25,6 @@ AceTimer-3.0\AceTimer-3.0.xml
 AceLocale-3.0\AceLocale-3.0.xml
 LibBabble-SubZone-3.0\lib.xml
 LibQuestItem-1.0\lib.xml
-HereBeDragons\HereBeDragons-2.0.lua
-HereBeDragons\HereBeDragons-Migrate.lua
 
 nop-locale-enUS.lua
 nop-locale-deDE.lua
@@ -37,8 +35,15 @@ nop-locale-ruRU.lua
 
 nop-private.lua
 nop-data.lua 
+Data\Midnight.lua
+Data\TheWarWithin.lua
+Data\Dragonflight.lua
+Data\LegionRemix.lua
+Data\Events.lua
+nop-rules.lua
 nop-editmode.lua
 nop-button.lua
+nop-queue.lua
 nop-profile.lua
 nop-events.lua
 nop-core.lua

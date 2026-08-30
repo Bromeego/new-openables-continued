@@ -103,7 +103,7 @@ L["ARTIFACT_ANNOUNCE"] = "%s have %d traits ready!"
 L["ARCHAELOGY_ANNOUNCE"] = "Archaeology %s is ready!"
 L["TALENT_ANNOUNCE"] = "%s is ready!"
 L["RESTARTED_LOOKUP"] = "Temporary blacklist cleared, restarting lookup!"
-L["CONSOLE_USAGE"] = [=[ [reset|skin|lock|clear|list|unlist|skip|glow|zone|quest|show]
+L["CONSOLE_USAGE"] = [=[ [reset|skin|lock|clear|list|unlist|skip|glow|zone|quest|show|add|remove|explain|export|import]
 reset  - will reset button position to middle of screen
 skin   - will toggle skin of button
 lock   - will lock/unlock button in place
@@ -115,4 +115,8 @@ glow   - toggle button glow on zone items
 zone   - toggle zone restriction on items
 quest  - toggle quest bar
 show   - visible empty button
-add    - add 'itemID [quantity]' to the item list]=];
+add    - add 'itemID [quantity]' to the custom item list
+remove - remove 'itemID' from the custom item list
+explain - show why an item is eligible or hidden
+export - print a portable custom item list
+import - restore a custom item list from an export string]=];

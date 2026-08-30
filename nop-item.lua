@@ -19,6 +19,8 @@ local NUM_TOTAL_EQUIPPED_BAG_SLOTS = _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS; assert(NUM
 local pairs = _G.pairs; assert(pairs ~= nil,'pairs')
 local strfind = _G.strfind; assert(strfind ~= nil,'strfind')
 local string = _G.string; assert(string ~= nil,'string')
+local sort = _G.table.sort; assert(sort ~= nil,'sort')
+local tinsert = _G.tinsert; assert(tinsert ~= nil,'tinsert')
 local tonumber = _G.tonumber; assert(tonumber ~= nil,'tonumber')
 local type = _G.type; assert(type ~= nil,'type')
 local unpack = _G.unpack; assert(unpack ~= nil,'unpack')
@@ -60,17 +62,14 @@ function NOP:ItemGetSpell(itemID) -- looking for usable item by spell attached t
   if spell and T_SPELL_FIND[spell] then
     local c, z, m = unpack(T_SPELL_FIND[spell],1,3)
     self:Verbose("ItemGetSpell:","itemID",itemID,"spell",spell)
-    return c[1], c[2], z, m
+    return c[1], c[2], z, m, nil, "other"
   end
 end
 function NOP:ItemGetItem(itemID) -- looking for usable item by itemID returns (count, 2, zone, map, aura) or nil
-  local ref = NOP.T_ITEMS[itemID] or NOP.T_DISENCHANT_ITEMS[itemID] or NOP.AceDB.profile["T_TRACKLIST"][itemID]
-  if not ref then return end
-  local c,z,m,a = unpack(ref,1,4)
-  if m and not m[self.mapID] then
-    self:Verbose("ItemGetItem:","itemID",itemID,"rejected by map use")
-    return 0
-  end -- map lock reject
+  local rule = self:GetItemRule(itemID)
+  if not rule then return end
+  if not self:EvaluateItemRule(itemID, rule) then return 0, nil, nil, nil, nil, rule.category end
+  local c, p, z, m, a = rule.minimumCount, rule.priority, rule.zones, rule.maps, rule.auraID
   if a then
     local hasAura = false
     local name, icon, countAura, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID = UnpackAuraData(GetPlayerAuraBySpellID(a))
@@ -92,8 +91,8 @@ function NOP:ItemGetItem(itemID) -- looking for usable item by itemID returns (c
       return 0
     end
   end
-  self:Verbose("ItemGetItem:","itemID",itemID,"will be shown",name,"count",c[1],"prio",c[2])
-  return c[1], c[2], z, m, a
+  self:Verbose("ItemGetItem:","itemID",itemID,"will be shown",name,"count",c,"prio",p)
+  return c, p, z, m, a, rule.category
 end
 function NOP:ItemGetLockPattern(itemID, lines) -- test tooltip for locked item
   if NOP.AceDB.profile.profession and self.pickLockLevel and (#lines > 2) then -- rogue picklock in use
@@ -121,11 +120,11 @@ function NOP:ItemGetPattern(itemID,bag,slot) -- looking for usable item via patt
   local itemType, itemSubType, _, _, _, _, classID, subclassID = select(6, GetItemInfo(itemID))
   if classID == Enum.ItemClass.Miscellaneous and subclassID == Enum.ItemMiscellaneousSubclass.Mount then
     self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as MOUNT")
-    return 1, P.PRI_OPEN --fallback for mounts
+    return 1, P.PRI_OPEN, nil, nil, nil, "mount" --fallback for mounts
   end
   if classID == Enum.ItemClass.Housing and subclassID == Enum.ItemHousingSubclass.Decor then
     self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as DECOR")
-    return 1, P.PRI_OPEN --fallback for housing decor
+    return 1, P.PRI_OPEN, nil, nil, nil, "decor" --fallback for housing decor
   end
   if classID == Enum.ItemClass.Consumable and subclassID == Enum.ItemConsumableSubclass.Other then
     local tMogSet = C_Item.GetItemLearnTransmogSet(itemID)
@@ -133,24 +132,24 @@ function NOP:ItemGetPattern(itemID,bag,slot) -- looking for usable item via patt
       for _, appearance in pairs(C_Transmog.GetAllSetAppearancesByID(tMogSet)) do
         if appearance and appearance.itemModifiedAppearanceID and not C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(appearance.itemModifiedAppearanceID) then
           self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as TRANSMOG")
-          return 1, P.PRI_OPEN --fallback for appearances
+          return 1, P.PRI_OPEN, nil, nil, nil, "transmog" --fallback for appearances
         end
       end
     end
   end
   if classID == Enum.ItemClass.Consumable and (subclassID == Enum.ItemConsumableSubclass.UtilityCurio or subclassID == Enum.ItemConsumableSubclass.CombatCurio) then
     self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as CURIO")
-    return 1, P.PRI_OPEN --fallback for curios
+    return 1, P.PRI_OPEN, nil, nil, nil, "curio" --fallback for curios
   end
   local n, p = self:ItemGetLockPattern(itemID, lines)
-  if n and n > 0 then return n, p end
+  if n and n > 0 then return n, p, nil, nil, nil, "container" end
   for i=1,#lines do -- scan all lines in tooltip
     local heading = lines[i] and lines[i].leftText
     if heading and heading ~= "" then
       if heading == ITEM_COSMETIC then
         if not NOP:ItemIsAppearanceCollected(lines) then
           self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as COSMETIC")
-          return 1, P.PRI_OPEN
+          return 1, P.PRI_OPEN, nil, nil, nil, "transmog"
         else
           return 0
         end
@@ -158,7 +157,7 @@ function NOP:ItemGetPattern(itemID,bag,slot) -- looking for usable item via patt
       if heading == TOY then
         if not NOP:ItemIsToyCollected(lines) then
           self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as TOY")
-          return 1, P.PRI_OPEN
+          return 1, P.PRI_OPEN, nil, nil, nil, "toy"
         else
           return 0
         end
@@ -173,7 +172,7 @@ function NOP:ItemGetPattern(itemID,bag,slot) -- looking for usable item via patt
               if (level and (level > 7) and NOP.AceDB.profile.SkipExalted) or reward then return end -- already exalted with faction for this token or have reward pending
             end
             self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as RECIPE because of heading and pattern:",heading,pattern)
-            return c[1], c[2], z, m
+            return c[1], c[2], z, m, nil, faction and "reputation" or "recipe"
           end
         end
       end
@@ -181,7 +180,7 @@ function NOP:ItemGetPattern(itemID,bag,slot) -- looking for usable item via patt
         if strfind(heading,key,1,true) then
           local c, z, m = unpack(data,1,3)
           self:Verbose("ItemGetPattern:","itemID",itemID,"will be shown as OPEN")
-          return c[1], c[2], z, m
+          return c[1], c[2], z, m, nil, "container"
         end
       end
     end
@@ -189,21 +188,25 @@ function NOP:ItemGetPattern(itemID,bag,slot) -- looking for usable item via patt
   return 0 -- test OK but nothing found
 end
 local offset = 0
-function NOP:ItemToUse(itemID,count,prio,zone,map,aura,source) -- store item into table
-  self:Verbose("ItemToUse:","itemID",itemID,"count",count,"prio",prio,"zone",zone,"map",map,"aura",aura,"source",source)
-  --check required quest
-  local quest = T_ITEM_REQUIRE_QUEST_NOT_COMPLETED[itemID]
-  if quest and C_QuestLog.IsQuestFlaggedCompleted(quest) then
-    self:Verbose("ItemToUse:","not using item, because quest is flagged completed.","itemID",itemID)
+function NOP:ItemToUse(itemID,count,prio,zone,map,aura,source,category) -- store item into table
+  self:Verbose("ItemToUse:","itemID",itemID,"count",count,"prio",prio,"zone",zone,"map",map,"aura",aura,"source",source,"category",category)
+  local rule = self:GetItemRule(itemID) or {
+    minimumCount = count,
+    priority = prio,
+    maps = map,
+    category = category or "other",
+    source = source,
+  }
+  if not self:EvaluateItemRule(itemID, rule) then
     T_USE[itemID] = nil
-    return --don't show this item anymore
+    return
   end
   local pt = T_USE[itemID]
   if not pt then -- new item
     if (self.BF and self.BF.showID == nil) and (itemID == self.AceDB.char.itemID) then -- first time looking for item then get last item from last session
-      T_USE[itemID] = {count, prio, zone, map, aura, GetTime()+1.0, GetItemCount(itemID)}
+      T_USE[itemID] = {count, prio, zone, map, aura, GetTime()+1.0, GetItemCount(itemID), source, category or rule.category}
     else
-      T_USE[itemID] = {count, prio, zone, map, aura, GetTime()+offset, GetItemCount(itemID)} -- seed with time
+      T_USE[itemID] = {count, prio, zone, map, aura, GetTime()+offset, GetItemCount(itemID), source, category or rule.category} -- seed with time
       offset = offset + 0.001
     end
     pt = T_USE[itemID]
@@ -215,6 +218,8 @@ function NOP:ItemToUse(itemID,count,prio,zone,map,aura,source) -- store item int
     if pt[4] == nil then pt[4] = map end
     if pt[5] == nil then pt[5] = aura end
     pt[7] = GetItemCount(itemID)
+    pt[8] = source or pt[8]
+    pt[9] = category or rule.category or pt[9]
   end
 end
 function NOP:ItemScan() -- /run NOP:ItemScan(); foreach(T_USE,print)
@@ -240,23 +245,23 @@ function NOP:ItemScan() -- /run NOP:ItemScan(); foreach(T_USE,print)
           if linkType == P.ITEM_TYPE_BATTLE_PET then
             local numCollected, limit = C_PetJournal.GetNumCollectedInfo(linkID)
             if (numCollected < limit) then
-              self:ItemToUse(itemID, 1, P.PRI_OPEN, nil, nil, "PET")
+              self:ItemToUse(itemID, 1, P.PRI_OPEN, nil, nil, nil, "PET", "pet")
             else
               self:Verbose("ItemScan:","Pet",itemID,"have more than limit",limit)
               T_USE[itemID] = nil
             end
           elseif linkType == P.ITEM_TYPE_ITEM then
-            local count, prio, zone, map, aura = self:ItemGetSpell(itemID) -- 1st lookup by spell
+            local count, prio, zone, map, aura, category = self:ItemGetSpell(itemID) -- 1st lookup by spell
             if count then 
-              if (count > 0) then self:ItemToUse(itemID, count, prio, zone, map, aura, "SPELL") else T_USE[itemID] = nil end
+              if (count > 0) then self:ItemToUse(itemID, count, prio, zone, map, aura, "SPELL", category) else T_USE[itemID] = nil end
             else
-              count, prio, zone, map, aura = self:ItemGetItem(itemID) -- 2nd direct by itemID
+              count, prio, zone, map, aura, category = self:ItemGetItem(itemID) -- 2nd direct by itemID
               if count then 
-                if (count > 0) then self:ItemToUse(itemID, count, prio, zone, map, aura, "ITEMID") else T_USE[itemID] = nil end
+                if (count > 0) then self:ItemToUse(itemID, count, prio, zone, map, aura, "ITEMID", category) else T_USE[itemID] = nil end
               else
-                count, prio, zone, map, aura = self:ItemGetPattern(itemID,bag,slot) -- 3rd lookup by tooltip text
+                count, prio, zone, map, aura, category = self:ItemGetPattern(itemID,bag,slot) -- 3rd lookup by tooltip text
                 if count then
-                  if (count > 0) then self:ItemToUse(itemID, count, prio, zone, map, aura, "TOOLTIP") else T_USE[itemID] = nil end
+                  if (count > 0) then self:ItemToUse(itemID, count, prio, zone, map, aura, "TOOLTIP", category) else T_USE[itemID] = nil end
                 else
                   T_CHECK[itemID] = nil
                   T_USE[itemID] = nil
@@ -297,7 +302,7 @@ function NOP:ItemIsToyCollected(lines)
   local collected = false
   for i=1,#lines do
     if (lines[i] and lines[i].leftText) == ITEM_SPELL_KNOWN then
-      --collected = true
+      collected = true
       break
     end
   end
@@ -465,9 +470,11 @@ function NOP:ItemShowNew() -- check bags for usable item and place it on button
   if self:inCombat() or not (self.spellLoad and self.itemLoad) then self:TimerFire("ItemShowNew", P.TIMER_IDLE); return end
   self:Profile(true)
   self:ItemScan() -- rescan bags
-  local toShow, prio, stamp = nil, 0, 0 -- item for use on button
+  local toShow, prio = nil, 0 -- item for use on button
+  local candidates = {}
   for itemID, data in pairs(T_USE) do
     local c, p, z, m, a, t = unpack(data,1,6)
+    local source, category = data[8], data[9]
     local inZone = not z
     if z then -- zone table can be {"sub-Zone","sub-Zone",...} | zoneID | {zoneID,zoneID,...}
       if type(z) == "table" then
@@ -497,20 +504,20 @@ function NOP:ItemShowNew() -- check bags for usable item and place it on button
       p = nil
     end -- map lock
     self:Verbose("ItemShowNew:","itemID",itemID,"Zone",(inZone and "yes" or "no"),"Priority",((type(p) == "number") and p or "disabled"),"Stamp",t)
-    if (type(p) == "number") and self:ItemIsUsable(itemID) and (GetItemCount(itemID) >= c) then -- have priority defined so it is candidate for button
-      if (prio == 0) then -- 1st usable item set values to compare with
-        toShow = itemID; prio = p; stamp = t
-      else 
-        if (p < prio) then -- higher priority
-          toShow = itemID; prio = p; stamp = t
-        else 
-          if (p == prio) and (t > stamp) then -- same priority then compate by time
-            toShow = itemID; prio = p; stamp = t
-          end
-        end
-      end
+    local rule = self:GetItemRule(itemID) or {minimumCount = c, priority = p, category = category or "other", source = source}
+    if (type(p) == "number") and self:EvaluateItemRule(itemID, rule, true) and self:ItemIsUsable(itemID) then -- have priority defined so it is candidate for button
+      tinsert(candidates, {itemID = itemID, priority = p, stamp = t})
     end
   end
+  sort(candidates, function(left, right)
+    if left.priority == right.priority then return left.stamp > right.stamp end
+    return left.priority < right.priority
+  end)
+  if candidates[1] then
+    toShow = candidates[1].itemID
+    prio = candidates[1].priority
+  end
+  self:QueueUpdate(candidates)
   self:ItemShow(toShow,prio)
   self:Profile(false)
 end
