@@ -21,7 +21,7 @@ This project continues the original [New Openables](https://www.curseforge.com/w
 
 ### Included community data
 
-Expansion and event entries live in small named rule modules, making seasonal updates safer than editing the scanner itself. Current modules include Midnight treatises and Dawncrest containers, The War Within Season 3 suggestions, Legion Remix contributions, and recurring event items.
+Expansion and event entries live in small named rule modules, making seasonal updates safer than editing the scanner itself. Current modules include Midnight treatises, Dawncrest containers, the complete 12.1 Mistcrest pack family, The War Within Season 3 suggestions, Legion Remix contributions, and recurring event items.
 
 ### Useful commands
 

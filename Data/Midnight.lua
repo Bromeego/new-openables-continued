@@ -51,3 +51,31 @@ Dawncrest(246753, "Glorious Cluster of Myth Dawncrests")
 Dawncrest(246756, "Pack of Hero Dawncrests")
 Dawncrest(263976, "Bundle of Adventurer Dawncrests")
 Dawncrest(263977, "Venerable Satchel of Veteran Dawncrests")
+
+local function Mistcrest(itemID, name)
+  rules[itemID] = {
+    name = name,
+    expansion = "Midnight",
+    patch = "12.1",
+    category = "container",
+    minimumCount = 1,
+    priority = P.PRI_OPEN,
+  }
+end
+
+-- Mistcrest downgrades
+Mistcrest(269856, "Bundle of Adventurer Mistcrests")
+Mistcrest(269859, "Pouch of Veteran Mistcrests")
+Mistcrest(269857, "Satchel of Champion Mistcrests")
+Mistcrest(269858, "Pack of Hero Mistcrests")
+
+-- Mistcrest upgrades
+Mistcrest(269867, "Venerable Satchel of Veteran Mistcrests")
+Mistcrest(269864, "Triumphant Satchel of Champion Mistcrests")
+Mistcrest(269865, "Celebratory Pack of Hero Mistcrests")
+Mistcrest(269866, "Glorious Cluster of Myth Mistcrests")
+
+-- Warband rewards
+Mistcrest(280737, "Warbound Pack of Veteran Mistcrests")
+Mistcrest(280734, "Warbound Pack of Champion Mistcrests")
+Mistcrest(280732, "Warbound Pack of Hero Mistcrests")

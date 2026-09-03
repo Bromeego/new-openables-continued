@@ -11,12 +11,14 @@ This branch is an incremental modernization of New Openables that preserves exis
  - Custom item manager with quantity, category, enabled state, removal, and import/export.
  - `/nop explain <itemID>` diagnostics for hidden and eligible items.
  - Correct toy-known detection and `/nop tspell` diagnostics.
+ - Learnable transmog tokens remain eligible when their armour class is shown in red for the current character.
  - Opt-in-only anonymous analytics, disabled by default.
 
 ## Item data
 
  - Midnight profession treatises with weekly completion checks.
  - Midnight Dawncrest packs and Rattling Bag o' Gold.
+ - All 12.1 Mistcrest downgrade, upgrade, and Warbound packs.
  - The War Within Season 3 community suggestions, including 100 Coffer Key Shards.
  - Legion Remix community contribution from upstream PR #47.
  - Brightly Colored Egg for Noblegarden.

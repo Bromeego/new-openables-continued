@@ -308,8 +308,11 @@ function NOP:ItemIsToyCollected(lines)
   end
   return collected
 end
-function NOP:ItemIsUsable(itemID) -- look in tooltip if there is no red text
+function NOP:ItemIsUsable(itemID, category) -- look in tooltip if there is no red text
   if not T_BAGS[itemID] then return end -- don't have item
+  -- Warband transmog tokens can be learned even when another armour class is
+  -- shown as a red restriction. Their collection state was checked earlier.
+  local ignoreRedRestrictions = category == "transmog"
   local bag,slot,itemLink = unpack(T_BAGS[itemID])
   if itemLink then
     local _, _, linkType, linkID = string.find(itemLink, "|?c[^|]*|?H?([^:]*):?(%d+):")
@@ -326,7 +329,7 @@ function NOP:ItemIsUsable(itemID) -- look in tooltip if there is no red text
       if lines[i] and lines[i].leftText then
         local text = lines[i].leftText
         if text and text ~= "" then
-          if self:ItemIsUnusable(lines[i].leftColor:GetRGBAAsBytes()) then 
+          if self:ItemIsUnusable(lines[i].leftColor:GetRGBAAsBytes()) and not ignoreRedRestrictions then
             self:Verbose("itemID",itemID,"has red text in tooltip!",text)
             return false
           end
@@ -342,7 +345,7 @@ function NOP:ItemIsUsable(itemID) -- look in tooltip if there is no red text
       if lines[i] and lines[i].rightText then
         local text = lines[i].rightText
         if text and text ~= "" then
-          if self:ItemIsUnusable(lines[i].rightColor:GetRGBAAsBytes()) then 
+          if self:ItemIsUnusable(lines[i].rightColor:GetRGBAAsBytes()) and not ignoreRedRestrictions then
             self:Verbose("itemID",itemID,"has red text in tooltip!",text)
             return false
           end
@@ -505,7 +508,7 @@ function NOP:ItemShowNew() -- check bags for usable item and place it on button
     end -- map lock
     self:Verbose("ItemShowNew:","itemID",itemID,"Zone",(inZone and "yes" or "no"),"Priority",((type(p) == "number") and p or "disabled"),"Stamp",t)
     local rule = self:GetItemRule(itemID) or {minimumCount = c, priority = p, category = category or "other", source = source}
-    if (type(p) == "number") and self:EvaluateItemRule(itemID, rule, true) and self:ItemIsUsable(itemID) then -- have priority defined so it is candidate for button
+    if (type(p) == "number") and self:EvaluateItemRule(itemID, rule, true) and self:ItemIsUsable(itemID, rule.category) then -- have priority defined so it is candidate for button
       tinsert(candidates, {itemID = itemID, priority = p, stamp = t})
     end
   end
