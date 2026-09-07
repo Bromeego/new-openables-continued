@@ -26,12 +26,12 @@ jobs:
     steps:
     
       - name: Clone project
-        uses: actions/checkout@v1
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0 # for automated history
 
       - name: Package and Release
-        uses: BigWigsMods/packager@master
+        uses: BigWigsMods/packager@36b4c3b7b7bd17c835ad8c83fed4976c067edfbe
         #continue-on-error: true
         with:
           args: -l -n "{package-name}-{project-version}:{package-name}-{project-version}"

@@ -25,7 +25,6 @@ NOP.private = P -- store reference to private store
 --
 local LIB_BABBLESUBZONE = LibStub("LibBabble-SubZone-3.0"); P.LIB_BABBLESUBZONE = LIB_BABBLESUBZONE -- Localized sub-zone names, need it for zone specific items.
 local LIB_BABBLESUBZONE_has = LIB_BABBLESUBZONE:GetUnstrictLookupTable() -- all localized zone names
-local LIB_HEREBEDRAGONS = LibStub("HereBeDragons-2.0",true); P.LIB_HEREBEDRAGONS = LIB_HEREBEDRAGONS -- MapID fetch 8.x and 7.x compatible
 local LIB_MASQUE = LibStub("Masque", true); P.LIB_MASQUE = LIB_MASQUE -- Masque support
 local LIB_QUESTITEM = LibStub("LibQuestItem-1.0", true); P.LIB_QUESTITEM = LIB_QUESTITEM -- Quest Items detection
 local LIB_WAGO_ANALYTICS = LibStub("WagoAnalytics"):Register("RBKpYOGE")
@@ -123,6 +122,7 @@ P.T_BLACKLIST_Q = {} -- [itemID] = true, items blacklisted from right-click
 P.T_USE = {} -- [itemID] = {{count_to_use,priority},{"sub-zone",...},{[mapID]=true,...},aura,stamp,count_in_bags} /run foreach(T_USE,print)
 P.T_CHECK = {} -- already checked items [itemID] = true
 P.T_REPS = {} -- [item.name] = factionID, item names and factionID hash table to show them in tooltip
+P.T_RULES = {} -- modern named item rules; legacy nop-data tables are adapted at runtime
 --
 function P.print(...) -- add time-stamp and addon name to output
   local ElvUI = _G.ElvUI

@@ -16,6 +16,7 @@ local issecurevariable = _G.issecurevariable; assert(issecurevariable ~= nil,'is
 local math = _G.math; assert(math ~= nil,'math')
 local NUM_TOTAL_EQUIPPED_BAG_SLOTS = _G.NUM_TOTAL_EQUIPPED_BAG_SLOTS; assert(NUM_TOTAL_EQUIPPED_BAG_SLOTS ~= nil,'NUM_TOTAL_EQUIPPED_BAG_SLOTS')
 local pairs = _G.pairs; assert(pairs ~= nil,'pairs')
+local sort = _G.table.sort; assert(sort ~= nil,'sort')
 local string = _G.string; assert(string ~= nil,'string')
 local tonumber = _G.tonumber; assert(tonumber ~= nil,'tonumber')
 local UpdateAddOnMemoryUsage = _G.UpdateAddOnMemoryUsage; assert(UpdateAddOnMemoryUsage ~= nil,'UpdateAddOnMemoryUsage')
@@ -24,7 +25,6 @@ local ADDON, P = ...
 local NOP = LibStub("AceAddon-3.0"):GetAddon(ADDON)
 --
 local T_CHECK = P.T_CHECK; assert(T_CHECK ~= nil,'T_CHECK')
-local PRI_OPEN = P.PRI_OPEN; assert(PRI_OPEN ~= nil,'PRI_OPEN')
 local print = P.print; assert(print ~= nil,'print')
 --
 NOP.slash_handler = function(msg, editbox) -- /nop handler
@@ -78,7 +78,7 @@ NOP.slash_handler = function(msg, editbox) -- /nop handler
         print("Spell ID",id,"is not in cache yet! Try same ID later")
         return
       end
-      NOP:PrintTooltip(NOP:GetTooltipLinesBySpellID(spellID))
+      NOP:PrintTooltip(NOP:GetTooltipLinesBySpellID(id))
     end
     return
   end
@@ -203,10 +203,9 @@ NOP.slash_handler = function(msg, editbox) -- /nop handler
     itemID = tonumber(itemID)
     qty = tonumber(qty) or 1  -- fallback to 1
 
-    if itemID then
+    if itemID and itemID > 0 then
       if NOP.AceDB.profile["T_TRACKLIST"] ~= nil then
-        -- Overwrite the entry cleanly
-        NOP.AceDB.profile.T_TRACKLIST[itemID] = {{qty, PRI_OPEN}, nil, nil}
+        NOP:SetCustomItem(itemID, qty)
         NOP:BAG_UPDATE()
         print("Item ID", itemID, "added to the tracking list with quantity", qty..".")
       else
@@ -214,6 +213,55 @@ NOP.slash_handler = function(msg, editbox) -- /nop handler
       end
     else
       print("Invalid input. Usage: /nop add <itemID> <quantity>")
+    end
+    return
+  end
+  if cmd == "remove" then
+    local itemID = tonumber(arg)
+    if itemID and itemID > 0 then
+      NOP:RemoveCustomItem(itemID)
+      NOP:BAG_UPDATE()
+      print("Item ID", itemID, "removed from the custom tracking list.")
+    else
+      print("Invalid input. Usage: /nop remove <itemID>")
+    end
+    return
+  end
+  if cmd == "explain" then
+    local itemID = tonumber(arg)
+    if itemID then NOP:ExplainItem(itemID) else print("Invalid input. Usage: /nop explain <itemID>") end
+    return
+  end
+  if cmd == "export" then
+    local entries = {}
+    for itemID, rule in pairs(NOP.AceDB.profile.customItems) do
+      entries[#entries + 1] = string.format("%d:%d:%s:%d", itemID, rule.minimumCount or 1, rule.category or "other", rule.enabled == false and 0 or 1)
+    end
+    sort(entries)
+    if #entries == 0 then
+      print("The custom tracking list is empty.")
+    else
+      print("Custom item export:")
+      print("/nop import " .. table.concat(entries, ","))
+    end
+    return
+  end
+  if cmd == "import" then
+    local payload = msg:match("^%s*import%s+(.+)$")
+    local imported = 0
+    if payload then
+      for itemID, qty, category, enabled in payload:gmatch("(%d+):(%d+):([%a_]+):([01])") do
+        if NOP.RULE_CATEGORY_NAMES[category] then
+          NOP:SetCustomItem(tonumber(itemID), tonumber(qty), category, enabled == "1")
+          imported = imported + 1
+        end
+      end
+    end
+    if imported > 0 then
+      NOP:BAG_UPDATE()
+      print(imported, "custom item rules imported.")
+    else
+      print("Nothing imported. Use the string produced by /nop export.")
     end
     return
   end

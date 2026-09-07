@@ -4,6 +4,7 @@ local _
 local assert = _G.assert
 local LibStub = _G.LibStub; assert(LibStub ~= nil,'LibStub')
 local CreateFrame = _G.CreateFrame; assert(CreateFrame ~= nil,'CreateFrame')
+local C_Map = _G.C_Map; assert(C_Map ~= nil,'C_Map')
 local ERR_CANT_DO_THAT_RIGHT_NOW = _G.ERR_CANT_DO_THAT_RIGHT_NOW; assert(ERR_CANT_DO_THAT_RIGHT_NOW ~= nil,'ERR_CANT_DO_THAT_RIGHT_NOW')
 local ERR_ITEM_COOLDOWN = _G.ERR_ITEM_COOLDOWN; assert(ERR_ITEM_COOLDOWN ~= nil,'ERR_ITEM_COOLDOWN')
 local ERR_ITEM_LOCKED = _G.ERR_ITEM_LOCKED; assert(ERR_ITEM_LOCKED ~= nil,'ERR_ITEM_LOCKED')
@@ -38,7 +39,6 @@ local T_CHECK = P.T_CHECK; assert(T_CHECK ~= nil,'T_CHECK')
 local T_USE = P.T_USE; assert(T_USE ~= nil,'T_USE')
 local T_RECIPES_FIND = P.T_RECIPES_FIND; assert(T_RECIPES_FIND ~= nil,'T_RECIPES_FIND')
 local T_SPELL_FIND = P.T_SPELL_FIND; assert(T_SPELL_FIND ~= nil,'T_SPELL_FIND')
-local LIB_HEREBEDRAGONS = P.LIB_HEREBEDRAGONS; assert(LIB_HEREBEDRAGONS ~= nil,'LIB_HEREBEDRAGONS')
 local TIMER_IDLE = P.TIMER_IDLE; assert(TIMER_IDLE ~= nil,'TIMER_IDLE')
 local TIMER_RECHECK = P.TIMER_RECHECK; assert(TIMER_RECHECK ~= nil,'TIMER_RECHECK')
 local BUTTON_FRAME = P.BUTTON_FRAME; assert(BUTTON_FRAME ~= nil,'BUTTON_FRAME')
@@ -179,7 +179,7 @@ function NOP:PLAYER_LOGIN() -- player entering game
 end
 function NOP:ZONE_CHANGED() -- map change, all items tied to zone need update
   self:Profile(true)
-  local minimapZone, mapID = GetMinimapZoneText(), LIB_HEREBEDRAGONS:GetPlayerZone()
+  local minimapZone, mapID = GetMinimapZoneText(), C_Map.GetBestMapForUnit("player")
   if mapID and mapID ~= self.mapID then
     self.mapID = mapID
     wipe(T_CHECK) -- empty list, recheck all on new map

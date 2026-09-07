@@ -86,6 +86,11 @@ local LIB_WAGO_ANALYTICS = P.LIB_WAGO_ANALYTICS; assert(LIB_WAGO_ANALYTICS ~= ni
 function NOP:Verbose(...) -- if verbose then output
   if NOP.AceDB.profile.verbose then print(...) end
 end
+function NOP:AnalyticsIncrement(counter)
+  if self.AceDB and self.AceDB.profile.analytics and LIB_WAGO_ANALYTICS then
+    LIB_WAGO_ANALYTICS:IncrementCounter(counter)
+  end
+end
 function NOP:OnInitialize() -- app initialize
   self:InitEvents() -- register events
   self:ProfileLoad() -- initialize AceDB
@@ -317,13 +322,13 @@ function NOP:BlacklistItem(isPermanent,itemID) -- right click will add item into
       if not (type(NOP.AceDB.profile.T_BLACKLIST) == "table") then NOP.AceDB.profile.T_BLACKLIST = {} end
       NOP.AceDB.profile.T_BLACKLIST[0] = true
       NOP.AceDB.profile.T_BLACKLIST[itemID] = true
-      LIB_WAGO_ANALYTICS:IncrementCounter("SessionBlacklistItem")
+      self:AnalyticsIncrement("PermanentBlacklistItem")
       print(L["PERMA_BLACKLIST"],name or itemID)
     else
       if not (type(T_BLACKLIST) == "table") then T_BLACKLIST = {} end
       T_BLACKLIST[0] = true -- blacklist is defined
       T_BLACKLIST[itemID] = true
-      LIB_WAGO_ANALYTICS:IncrementCounter("PermanentBlacklistItem")
+      self:AnalyticsIncrement("SessionBlacklistItem")
       if NOP.AceDB.profile.Skip then
         print(L["SESSION_BLACKLIST"],name or itemID)
       else

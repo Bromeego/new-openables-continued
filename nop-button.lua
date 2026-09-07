@@ -161,13 +161,13 @@ function NOP:ButtonOnEnter(button) -- show tooltip
   if self:inCombat() then return; end
   if not _G.ElvUI then -- with ElvUI installed this is not neccessary
     if GetCVar("UberTooltips") == "1" then
-      GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
+      GameTooltip_SetDefaultAnchor(GameTooltip, button)
     else
       GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
     end
   else
     local gto = GameTooltip:GetOwner()
-    if not gto then GameTooltip_SetDefaultAnchor(GameTooltip, UIParent) end
+    if not gto then GameTooltip_SetDefaultAnchor(GameTooltip, button) end
   end
   if button.bagID ~= nil and button.slotID ~= nil then
     GameTooltip:SetBagItem(button.bagID,button.slotID)
@@ -246,6 +246,7 @@ function NOP:ButtonSize() -- resize button
   if self.BF.normal and not (self.masque and NOP.AceDB.profile.masque) then
     if NOP.AceDB.profile.skinButton then HideActionButtonFrame(self.BF) else SetPlainButtonLook(self.BF) end
   end
+  if self.QueueLayout then self:QueueLayout() end
   if NOP.AceDB.profile.qb_sticky then self:QBAnchorSize(); self:QBUpdate(); end -- Quest Bar is locked to Item Button
 end
 function NOP:ButtonSave(skipEditMode) -- save button position after move
@@ -327,8 +328,8 @@ function NOP:ButtonLoad() -- create button, restore his position
     self:ButtonBackdrop(bt) -- create backdrop around button if enabled
     bt:RegisterForDrag("LeftButton") -- ALT-LEFT-MOUSE for drag
     bt:RegisterForClicks("AnyUp", "AnyDown") -- act on key release 
-    bt:SetScript("OnEnter",     function(self) NOP:ButtonOnEnter(self) end)
-    bt:SetScript("OnLeave",     function(self) NOP:ButtonOnLeave(self) end)
+    bt:SetScript("OnEnter",     function(self) NOP:QueueSetExpanded(true); NOP:ButtonOnEnter(self) end)
+    bt:SetScript("OnLeave",     function(self) NOP:ButtonOnLeave(self); NOP:TimerFire("QueueCollapse", 0.2) end)
     bt:SetScript("PreClick",    function(self,button) NOP:ButtonPreClick(self, button) NOP.preClick = true end)
     bt:SetScript("PostClick",   function(self,button) NOP:ButtonPostClick(button) end)
     bt:SetScript("OnDragStart", function(self) NOP:ButtonOnDragStart(self) end)
@@ -346,6 +347,7 @@ function NOP:ButtonLoad() -- create button, restore his position
   self:ButtonMove() -- set or restore position
   self:ButtonSkin(self.BF, NOP.AceDB.profile.skinButton)
   self:ButtonSwap(self.BF, NOP.AceDB.profile.swap)
+  if self.QueueRestyle then self:QueueRestyle() end
 end
 function NOP:ButtonSwap(bt,swap) -- swap count and timer text sides on button
   if not bt then return end
