@@ -23,4 +23,5 @@ done
 
 "$lua_runtime" tools/validate_rules.lua
 "$lua_runtime" tools/test_rules.lua
+"$lua_runtime" tools/test_button_style.lua
 git diff --check
